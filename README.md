@@ -267,6 +267,10 @@ The `examples/` directory contains starter configuration files. **These are temp
 | [`cloud-scheduler.sh`](examples/cloud-scheduler.sh) | Cloud Scheduler setup - update project ID, region, and service account |
 | [`setup-iam.sh`](examples/setup-iam.sh) | IAM setup script - review roles for your security requirements |
 
+## Sponsor
+
+This project was originally developed by and open-sourced with support from [Golden Ticket](https://goldenticket.xyz).
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
