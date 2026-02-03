@@ -93,33 +93,101 @@ docker run --rm \
 
 ## GCP Cloud Run Deployment
 
-This tool works well as a scheduled Cloud Run job:
+This tool is designed to run as a scheduled Cloud Run job, triggered monthly by Cloud Scheduler.
 
-### 1. Build and push to Container Registry
+### Architecture
 
-```bash
-gcloud builds submit --tag gcr.io/YOUR_PROJECT/gcp-lb-ssl-updater
+```
+Cloud Scheduler (monthly) → Cloud Run Job → Let's Encrypt → GCP Load Balancer
+                                    ↓
+                            Cloud Storage (cert persistence)
 ```
 
-### 2. Create a Cloud Run job
+### 1. Set up IAM
+
+Use the provided script to create service accounts with the required permissions:
+
+```bash
+./examples/setup-iam.sh YOUR_PROJECT_ID
+```
+
+This creates:
+- `ssl-updater@PROJECT.iam.gserviceaccount.com` - for certificate operations
+- `ssl-updater-scheduler@PROJECT.iam.gserviceaccount.com` - for Cloud Scheduler
+
+### 2. Store credentials in Secret Manager
+
+The DNS validation requires a service account key:
+
+```bash
+# Create a key for the ssl-updater service account
+gcloud iam service-accounts keys create sa-key.json \
+  --iam-account=ssl-updater@YOUR_PROJECT.iam.gserviceaccount.com
+
+# Store it in Secret Manager
+gcloud secrets create ssl-updater-sa-key --data-file=sa-key.json
+
+# Clean up the local key
+rm sa-key.json
+```
+
+### 3. Build and push the container
+
+```bash
+# One-time build
+gcloud builds submit --tag gcr.io/YOUR_PROJECT/gcp-lb-ssl-updater
+
+# Or use Cloud Build for CI/CD (see cloudbuild.yaml)
+```
+
+### 4. Deploy the Cloud Run job
+
+Edit `examples/cloud-run-job.yaml` with your configuration, then deploy:
+
+```bash
+gcloud run jobs replace examples/cloud-run-job.yaml --region=us-central1
+```
+
+Or create manually:
 
 ```bash
 gcloud run jobs create ssl-updater \
   --image gcr.io/YOUR_PROJECT/gcp-lb-ssl-updater \
-  --set-env-vars DOMAIN_NAME=example.com,SSL_PROXY=my-proxy,... \
-  --service-account your-service-account@YOUR_PROJECT.iam.gserviceaccount.com \
-  --region us-central1
+  --region us-central1 \
+  --service-account ssl-updater@YOUR_PROJECT.iam.gserviceaccount.com \
+  --set-env-vars "DOMAIN_NAME=example.com,SSL_PROXY=my-proxy,BUCKET_NAME=my-bucket,LETSENCRYPT_EMAIL=admin@example.com,GT_ENV=prod,DOWNLOAD_FROM_STORAGE=1,UPLOAD_TO_STORAGE=1" \
+  --set-secrets "SERVICE_ACCOUNT_PATH=ssl-updater-sa-key:latest" \
+  --task-timeout=15m \
+  --max-retries=1
 ```
 
-### 3. Schedule with Cloud Scheduler
+### 5. Set up Cloud Scheduler
+
+Edit and run `examples/cloud-scheduler.sh`:
 
 ```bash
-gcloud scheduler jobs create http ssl-updater-schedule \
-  --schedule "0 0 1 * *" \
-  --uri "https://us-central1-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/YOUR_PROJECT/jobs/ssl-updater:run" \
-  --http-method POST \
-  --oauth-service-account-email your-scheduler-sa@YOUR_PROJECT.iam.gserviceaccount.com
+./examples/cloud-scheduler.sh
 ```
+
+This creates a monthly schedule (1st of each month at midnight UTC). Let's Encrypt certificates are valid for 90 days, so monthly renewal provides a comfortable safety margin.
+
+### 6. Test the setup
+
+Trigger the job manually to verify everything works:
+
+```bash
+gcloud run jobs execute ssl-updater --region=us-central1
+```
+
+Monitor the execution:
+
+```bash
+gcloud run jobs executions list --job=ssl-updater --region=us-central1
+```
+
+### CI/CD with Cloud Build
+
+The included `cloudbuild.yaml` automates building and deploying updates. Set up a Cloud Build trigger on your repository for automatic deployments on push.
 
 ## Certificate Management
 
@@ -188,6 +256,16 @@ brew install certbot
 pip install certbot-dns-google
 brew install google-cloud-sdk
 ```
+
+## Example Files
+
+The `examples/` directory contains ready-to-use configuration files:
+
+| File | Description |
+|------|-------------|
+| [`cloud-run-job.yaml`](examples/cloud-run-job.yaml) | Cloud Run job definition with all environment variables |
+| [`cloud-scheduler.sh`](examples/cloud-scheduler.sh) | Script to create monthly Cloud Scheduler trigger |
+| [`setup-iam.sh`](examples/setup-iam.sh) | Script to create service accounts with required IAM roles |
 
 ## License
 

@@ -1,0 +1,62 @@
+# Cloud Build configuration for building and deploying the SSL updater
+#
+# Trigger this build manually:
+#   gcloud builds submit --config=cloudbuild.yaml --substitutions=_REGION=us-central1
+#
+# Or set up a trigger on your repository for automatic builds on push.
+#
+# Required substitutions:
+#   _REGION - GCP region for Cloud Run (default: us-central1)
+#
+# Required IAM roles for Cloud Build service account:
+#   - roles/run.admin (to deploy Cloud Run jobs)
+#   - roles/iam.serviceAccountUser (to act as the Cloud Run service account)
+
+substitutions:
+  _REGION: us-central1
+  _SERVICE_NAME: ssl-updater
+
+steps:
+  # Build the container image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:${SHORT_SHA}'
+      - '-t'
+      - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:latest'
+      - '.'
+
+  # Push the container image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:${SHORT_SHA}'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:latest'
+
+  # Update the Cloud Run job with the new image
+  # Note: The job must already exist. Create it first using examples/cloud-run-job.yaml
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'jobs'
+      - 'update'
+      - '${_SERVICE_NAME}'
+      - '--image'
+      - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:${SHORT_SHA}'
+      - '--region'
+      - '${_REGION}'
+
+images:
+  - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:${SHORT_SHA}'
+  - 'gcr.io/${PROJECT_ID}/gcp-lb-ssl-updater:latest'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: '600s'
