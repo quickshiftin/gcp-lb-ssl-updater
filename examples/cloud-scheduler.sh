@@ -2,6 +2,12 @@
 #
 # Create a Cloud Scheduler job to trigger SSL certificate renewal
 #
+# ============================================================================
+# EXAMPLE CONFIGURATION - CUSTOMIZE BEFORE USE
+# ============================================================================
+# This is a template. Update the Configuration section below with your values.
+# ============================================================================
+#
 # This script creates a scheduler that runs monthly on the 1st at midnight UTC.
 # Let's Encrypt certificates are valid for 90 days, so monthly renewal provides
 # a comfortable safety margin.

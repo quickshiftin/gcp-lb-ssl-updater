@@ -2,6 +2,14 @@
 #
 # Set up IAM roles for the SSL updater service account
 #
+# ============================================================================
+# EXAMPLE CONFIGURATION - REVIEW BEFORE USE
+# ============================================================================
+# This script grants IAM roles that may be broader than necessary for your
+# environment. Review the roles and adjust based on your security requirements.
+# Consider using more restrictive custom roles in production.
+# ============================================================================
+#
 # This script creates a dedicated service account and grants it the minimum
 # required permissions to:
 #   - Validate domain ownership via Cloud DNS

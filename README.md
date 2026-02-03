@@ -259,13 +259,13 @@ brew install google-cloud-sdk
 
 ## Example Files
 
-The `examples/` directory contains ready-to-use configuration files:
+The `examples/` directory contains starter configuration files. **These are templates that require customization for your environment** - review and modify values like project IDs, regions, domain names, and service account emails before use.
 
 | File | Description |
 |------|-------------|
-| [`cloud-run-job.yaml`](examples/cloud-run-job.yaml) | Cloud Run job definition with all environment variables |
-| [`cloud-scheduler.sh`](examples/cloud-scheduler.sh) | Script to create monthly Cloud Scheduler trigger |
-| [`setup-iam.sh`](examples/setup-iam.sh) | Script to create service accounts with required IAM roles |
+| [`cloud-run-job.yaml`](examples/cloud-run-job.yaml) | Cloud Run job definition - update environment variables and secrets |
+| [`cloud-scheduler.sh`](examples/cloud-scheduler.sh) | Cloud Scheduler setup - update project ID, region, and service account |
+| [`setup-iam.sh`](examples/setup-iam.sh) | IAM setup script - review roles for your security requirements |
 
 ## License
 

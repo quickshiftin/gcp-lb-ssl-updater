@@ -1,5 +1,17 @@
 # Cloud Run Job configuration for SSL certificate renewal
 #
+# ============================================================================
+# EXAMPLE CONFIGURATION - CUSTOMIZE BEFORE USE
+# ============================================================================
+# This is a template. You MUST update the following before deploying:
+#   - YOUR_PROJECT: Replace with your GCP project ID
+#   - DOMAIN_NAME: Your actual domain
+#   - SSL_PROXY: Your target-https-proxy name
+#   - BUCKET_NAME: Your Cloud Storage bucket
+#   - LETSENCRYPT_EMAIL: Your contact email
+#   - Service account references
+# ============================================================================
+#
 # Deploy with:
 #   gcloud run jobs replace examples/cloud-run-job.yaml --region=us-central1
 #
